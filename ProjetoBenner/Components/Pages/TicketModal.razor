@@ -1,0 +1,174 @@
+﻿@using ProjetoBenner.Models;
+@using ProjetoBenner.Data
+@inject AppDbContext Db;
+@using Microsoft.EntityFrameworkCore;
+
+
+@if (Show)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="color: whitesmoke ; background: radial-gradient(circle, #ff0000, #2d0000) !important">
+                    <h5 class="modal-title">Editar Ticket</h5>
+                    <button type="button" class="btn-close" style="color: whitesmoke !important;" @onclick ="Close"></button>
+                </div>
+                <div class="modal-body">                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Placa</label>
+                        <input type="text" class="form-control" @bind="Ticket.Placa" readonly />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Hora Chegada</label>
+                        <input type="datetime-local" class="form-control" @bind="Ticket.HChegada" readonly />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Hora Saída</label>                                                
+                        <input type="datetime-local" class="form-control" @bind="Ticket.HSaida" @bind:event="oninput" @bind:after="CalcularValor" />
+                    </div>
+                    @if (!string.IsNullOrEmpty(msgModal))
+                    {
+                        @if (msgOkay){
+                            <div class="alert alert-success">@msgModal</div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-danger">@msgModal</div>
+                        }
+
+                    }
+                </div>               
+                
+                <div class="row">
+                    <div class="modal-footer">
+                        <div class="col-6">
+                            <div class="shadow border rounded p-2 mb-2" style="box-shadow: 4px 4px 10px rgba(0,0,0,0.7); background-color: forestgreen; color:white;">
+                                <label class="fw-bold">Valor à Pagar</label>
+                                <span class="d-flex justify-content-start align-items-end fw-bold" style="font-size: 35px;">
+                                    R$ @valorTotal.ToString("F2")
+                                </span>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-outline-danger" @onclick="Close">Cancelar</button>
+                        <button class="btn btn-outline-success" @onclick="Pagar">Pagar</button>
+                        
+                    </div>
+                </div>    
+            </div>
+        </div>
+    </div>
+}
+
+
+@code 
+{
+
+    decimal valorPagarH;
+    decimal valorPagarM;
+    decimal valorHora;
+    decimal valorParcialHora;
+    decimal valorTotal;
+    [Parameter] public Tickets Ticket { get; set; } = new();
+    [Parameter] public List<TabPreco> TabPrecos { get; set; } = new();
+    [Parameter] public EventCallback OnSave { get; set; }
+    private string? msgModal = "";
+    private bool msgOkay;
+
+
+
+    private bool Show { get; set; }
+
+    public void Open(Tickets ticket, List<TabPreco> tabPrecos)
+    {
+        Ticket = ticket;
+        TabPrecos = tabPrecos;
+        Show = true;
+        StateHasChanged();
+    }
+
+    private void Close()
+    {
+        Show = false;
+        StateHasChanged();
+    }
+
+    private async Task Save()
+    {
+        Show = false;
+        await OnSave.InvokeAsync();
+    }
+
+    private async Task<decimal> CalcularValor()
+    {
+        if (Ticket.HSaida < Ticket.HChegada) {
+
+            msgOkay = false;
+            msgModal = "A Data e Horário de Saída não podem ser maior que a Data e horário de chegada!";
+            await Task.Delay(3500);
+            msgModal = "";
+            StateHasChanged();
+            return 0;
+        }
+
+        TimeSpan tempo = Ticket.HSaida - Ticket.HChegada;
+        int horas = tempo.Hours;    
+        int minutos = tempo.Minutes;
+        decimal horasTot = (decimal)tempo.TotalHours;
+                
+        await BuscaValorHora();
+
+        valorPagarH = horas * valorHora;
+
+        if (minutos > 10) 
+        {
+            valorPagarM = valorHora / 2;
+        }  
+
+
+        valorTotal = valorPagarH + valorPagarM;
+        StateHasChanged();
+        return valorTotal;
+    }
+
+    private async Task Pagar()
+    {        
+        if (Ticket.HSaida < Ticket.HChegada)
+        {
+            msgOkay = false;
+            msgModal = "A Data e Horário de Saída não podem ser maior que a Data e horário de chegada!";
+            await Task.Delay(3500);
+            msgModal = "";
+            StateHasChanged();
+            return ;
+        }
+
+        Ticket.StatusPag = true;
+        Ticket.ValorPag = valorTotal;
+
+        Db.tickets.Update(Ticket);
+        await Db.SaveChangesAsync();
+
+        msgOkay = true;
+        msgModal = "PAGO!";        
+        StateHasChanged();
+        await Task.Delay(4000);
+
+
+        Ticket = new();
+        msgModal = "";        
+        msgOkay = false;
+        valorTotal = 0;
+        StateHasChanged();
+    }
+
+    private async Task BuscaValorHora()
+    {
+        var preco = await Db.tabpreco
+            .Where(c => c.Id == Ticket.TabPrecoId) 
+            .FirstOrDefaultAsync();
+
+        valorHora = (decimal)preco.VHIni;        
+
+    }
+}

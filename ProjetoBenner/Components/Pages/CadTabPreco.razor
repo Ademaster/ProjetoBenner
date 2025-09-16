@@ -1,0 +1,233 @@
+﻿@page "/CadTabPreco"
+@using Microsoft.EntityFrameworkCore
+@using ProjetoBenner.Data
+@using ProjetoBenner.Models
+@inject AppDbContext Db
+
+<PageTitle>Cadastro de Tabela de Preços</PageTitle>
+<h3 class="mb-3 fw-semibold lh-1">Cadastro de Tabela de Preços</h3>
+
+<div class="shadow p-3 bg-benner-gray">
+
+    <EditForm Model="tabpreco" OnValidSubmit="Incluir" class="bg-benner-gray d-flex flex-column">
+        <DataAnnotationsValidator></DataAnnotationsValidator>
+        <div class="row">
+            <div class="col-8 w-100 mb-3">
+                <label class="lb-benner">
+                    Nome da Tabela:
+                    <InputText class="form-control" @bind-Value="tabpreco.Name"></InputText>
+                    <ValidationMessage For="@(() => tabpreco.Name)"></ValidationMessage>
+                </label>
+                <label class="lb-benner">
+                    Data de Cadastro:
+                    <input type="date" class="form-control" @bind="tabpreco.DtCadTabPreco" readonly />
+                </label>
+                <label class="lb-benner">
+                    Ativo:
+                    <InputCheckbox class="px-3" @bind-Value="tabpreco.Active"></InputCheckbox>
+                </label>
+            </div>
+
+            <div class="row">
+                <div class="bg-benner-gray col-4 w-100 mb-3">       
+                    <h3 class="mb-3 fw-semibold lh-1">Data de Vigencia de valores</h3>
+                   
+                    <label class="lb-benner">
+                        Data Inicial:
+                        <InputDate @bind-Value="tabpreco.DtIni" class="form-control" />
+                        <ValidationMessage For="@(() => tabpreco.DtIni)"></ValidationMessage>
+                    </label>                   
+                    
+                    <label class="lb-benner">
+                        Data Final:
+                        <InputDate @bind-Value="tabpreco.DtFim" class="form-control" />
+                        <ValidationMessage For="@(() => tabpreco.DtFim)"></ValidationMessage>
+                    </label>
+                    
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-8 w-100 mb-3">
+          
+                <label class="lb-benner">
+                    Valor Hora Inicial:
+                    <InputNumber TValue="double" @bind-Value="tabpreco.VHIni" class="form-control " />
+                    <ValidationMessage For="@(() => tabpreco.VHIni)"></ValidationMessage>
+                </label>                
+            </div>
+        </div>
+
+
+        <div class="mt-3 ">
+            <button class="pl-3 btn btn-success " style="margin-left: 1rem;" type="submit">Salvar</button>
+        </div>
+    </EditForm>
+
+    @if (!string.IsNullOrEmpty(msg))
+    {
+        <div class="alert alert-success mt-3">@msg</div>
+    }
+
+
+    <div class="mt-5 shadow " style="background-color:#e6e6e6;">
+        <h3 class="d-flex justify-content-center pt-3">Filtros</h3>
+
+       <div>
+            <div class="p-3 border-bottom border-danger  mb-2">
+                <label class="lb-benner" >Nome da Tabela:
+                    <InputText class="  form-control" @bind-Value="filtroNome"></InputText>
+                </label>
+                <label class="lb-benner">
+                   Ativo:
+                    <InputCheckbox class="" @bind-Value="filtroAtivo"></InputCheckbox>
+                </label>
+            
+            </div>
+            <button class="pl-3 btn btn-primary" style="margin-left: 1rem;" @onclick="AplicarFiltro">Filtrar</button>
+        </div>
+        @if (listaTabPreco == null)
+        {
+            <p>Carregando...</p>
+        }
+        else if (listaTabPreco.Count == 0)
+        {
+            <p>Nenhuma tabela encontrado.</p>
+        }
+        else
+        {
+            <table class="mt-5 p-3 table table-striped">
+                <thead>
+                    <tr class="lb-benner">
+                        <th>Id</th>
+                        <th>Name</th>
+                        <th>Dt Ini</th>
+                        <th>Dt Fim</th>
+                        <th>Valor H Inicial</th>                        
+                        <th>Dt Cadastro</th>
+                        <th>Ativo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in listaTabPreco)
+                    {
+                        <tr>
+                            <td>@c.Id</td>
+                            <td>@c.Name</td>
+                            <td>@c.DtIni</td>
+                            <td>@c.DtFim</td>
+                            <td>R$ @c.VHIni</td>                            
+                            <td>@c.DtCadTabPreco</td>
+                            <td>@c.Active</td>
+                            <td>
+                                <button class="btn btn-outline-danger d-flex align-items-center gap-2" @onclick="() => ExcluirTabPreco(c.Id)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                         class="bi bi-pencil-square" viewBox="0 0 16 16">
+                                        <path d="M15.502 1.94a.5.5 0 0 1 0 .706l-1.439 1.439-2.122-2.122 1.439-1.439a.5.5 0 0 1 .706 0l1.416 1.416z" />
+                                        <path d="M13.5 3.5L6 11v2h2l7.5-7.5-2-2z" />
+                                        <path fill-rule="evenodd" d="M1 13.5V16h2.5l9.854-9.854-2.5-2.5L1 13.5zm11.354-11.354a1.207 1.207 0 0 0-1.707 0L9.5 3.293l2.5 2.5 1.147-1.147a1.207 1.207 0 0 0 0-1.707l-1.793-1.793z" />
+                                    </svg>Excluir
+                                </button>
+                            </td>                            
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+
+
+
+
+@code {
+    TabPreco tabpreco = new();
+    string msg = "";
+
+    private async Task Incluir()
+    {
+        try
+        {
+            Db.tabpreco.Add(tabpreco);
+            await Db.SaveChangesAsync();
+
+            msg = "Tabela salvo com sucesso!";            
+            tabpreco = new();             
+            StateHasChanged(); 
+
+            await Task.Delay(1000);
+            msg = "";              
+            StateHasChanged();
+
+            listaTabPreco = await Db.tabpreco.ToListAsync();
+
+            await AplicarFiltro();
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+            msg = $"Erro: {ex.Message}";            
+        }
+    }
+
+    private async Task AtualizarTab()
+    {
+        //consultar tabelas e caso a data de vencimento(DTFim) seja inferior a data atual do sistema set Active=false
+        listaTabPreco = await Db.tabpreco.ToListAsync();
+        var DtAtual = DateOnly.FromDateTime(DateTime.Now);
+        foreach (var c in listaTabPreco)
+        {
+            if (c.DtFim < DtAtual)
+            {
+                c.Active = false;
+            }
+        }
+        await Db.SaveChangesAsync();   
+    }
+
+
+    List<TabPreco>? listaTabPreco;
+    string filtroNome = "";
+    bool filtroAtivo = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AtualizarTab(); //Na inicialização da tela o sistema vai verificas as tabela pra ver se tem alguma data vencida e 
+        //caso encontre e a tabela ainda estiver ativa deve setar false para o campo active e atualizar o registro no banco 
+        //listaTabPreco = await Db.tabpreco.ToListAsync();
+        await AplicarFiltro();
+        StateHasChanged();
+    }
+
+    private async Task CarregarTabelas()
+    {
+        listaTabPreco = await Db.tabpreco
+            .Where(c => (string.IsNullOrEmpty(filtroNome) || c.Name.Contains(filtroNome)) &&
+            (filtroAtivo == false || c.Active == filtroAtivo))                        
+            .OrderByDescending(c => c.DtFim)
+            .Take(10)
+        .ToListAsync();
+    }
+
+    private async Task AplicarFiltro()
+    {
+        await AtualizarTab();
+        await CarregarTabelas();
+    }
+
+    private async Task ExcluirTabPreco(int Id)
+    {
+
+        var tabprecoid = await Db.tabpreco.FindAsync(Id);
+
+        Db.tabpreco.Remove(tabprecoid);            
+        await Db.SaveChangesAsync();
+
+        await AplicarFiltro();
+        StateHasChanged();
+    }
+}

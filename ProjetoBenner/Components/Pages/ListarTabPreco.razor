@@ -1,0 +1,76 @@
+﻿@page "/ListarTabPreco"
+@using Microsoft.EntityFrameworkCore
+@using ProjetoBenner.Data
+@using ProjetoBenner.Models
+@inject AppDbContext Db
+
+<PageTitle>Lista de Tabelas de Preço</PageTitle>
+<h3>Lista de Tabelas de Preço</h3>
+
+<div class="shadow p-3 bg-light border-bottom border-danger  mb-5">
+    <InputText class="  form-control" @bind-Value="filtroNome"></InputText>
+    <button class="btn btn-primary mt-2" @onclick="AplicarFiltro">Filtrar</button>
+</div>
+
+
+@if (tabpreco == null)
+{
+    <p>Carregando...</p>
+}
+else if (tabpreco.Count == 0)
+{
+    <p>Nenhuma tabela encontrado.</p>
+}
+else
+{
+    <table class="shadow p-3 table table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Name</th>
+                <th>Dt Ini</th>
+                <th>Dt Fim</th>
+                <th>Valor H Inicial</th>                
+                <th>Dt Cadastro</th>
+                <th>Ativo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in tabpreco)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.Name</td>
+                    <td>@c.DtIni</td>
+                    <td>@c.DtFim</td>
+                    <td>@c.VHIni</td>                    
+                    <td>@c.DtCadTabPreco</td>
+                    <td>@c.Active</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    List<TabPreco>? tabpreco;
+    string filtroNome = "";
+
+     protected override async Task OnInitializedAsync()
+     {
+         tabpreco = await Db.tabpreco.ToListAsync();
+     }
+
+    private async Task CarregarTabelas()
+    {
+        tabpreco = await Db.tabpreco
+            .Where(c => string.IsNullOrEmpty(filtroNome) || c.Name.Contains(filtroNome))
+            .Take(10)
+        .ToListAsync();
+    }
+
+    private async Task AplicarFiltro()
+    {
+        await CarregarTabelas();
+    }
+}
